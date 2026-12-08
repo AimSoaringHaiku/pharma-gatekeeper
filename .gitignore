@@ -20,6 +20,10 @@ secret_credentials.json
 # VS Codeの設定ファイル
 .vscode/
 
+# Node.js（リポジトリ直下でnpm installした際の誤コミット防止。本番の静的サイトはnode_modules不要）
+node_modules/
+package-lock.json
+
 # 大量発生しているGoogle Cloud系のシステムファイル
 google-cloud-sdk/
 google-cloud-*
