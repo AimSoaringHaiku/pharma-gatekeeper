@@ -24,10 +24,12 @@ GitHub Pagesで公開する、1の成果物を見つけてもらう・説明す�
 
 CLAUDE.mdが言う「独立した成分・製品データベース」。1とは別系統。
 
-### 5. 「辞書」サブシステム（4とは別物、index.htmlから1リンクのみ）
-`dictionary_builder_v2.py` ／ `json_to_html.py` ／ `json_to_tree_html.py` ／ `analyze.py` ／ `analyze2.py` ／ `tree_viewer.html` ／ `viewer.html` ／ `pharma_dictionary_compiled.html` ／ `pharma_dictionary_compiled.md` ／ `structured_knowledge_db.json` ／ `toc_tree.json` ／ `ai_content_router.py` ／ `ai_routed_dictionary.md` ／ `test_2.html` ／ `test_7.html`
+### 5. 「辞書」サブシステム（4とは別物、index.htmlから1リンクのみ）→ `dictionary/`へ移動済み（2026-12-08）
+`dictionary_builder_v2.py` ／ `json_to_html.py` ／ `json_to_tree_html.py` ／ `analyze.py` ／ `analyze2.py` ／ `tree_viewer.html` ／ `viewer.html` ／ `pharma_dictionary_compiled.html` ／ `pharma_dictionary_compiled.md` ／ `structured_knowledge_db.json` ／ `toc_tree.json` ／ `ai_content_router.py` ／ `ai_routed_dictionary.md`
 
-index.htmlから`pharma_dictionary_compiled.html`へのリンクが1本あるだけで、4とは疎結合。独自に育った別プロジェクトに見える。
+index.htmlから`pharma_dictionary_compiled.html`へのリンクが1本あるだけで、4とは疎結合。独自に育った別プロジェクトだったため`dictionary/`へ移動。移動に伴い、`index.html`と`template.html`（再生成時のテンプレート）のリンク先を`dictionary/pharma_dictionary_compiled.html`に修正。また`ai_content_router.py`・`dictionary_builder_v2.py`が参照していた`raw_memo.txt`・`濫用防止.txt`（カプセル8でmemos/へ移動済み）へのパスを`../memos/...`に修正。
+
+`test_2.html`・`test_7.html`は辞書サブシステムではなく、どこからも参照されない単独の判定チェッカー試作版（v5.0/v6.4）だったため、カプセル7（過去バージョン）とみなし`legacy/`へ移動。
 
 ### 6. オフライン生成・検証スクリプト群（CSVパイプラインの裏方）
 `extract_package_data_v2.py` ／ `extract_package_data_with_confusing.py` ／ `confusing_medicines_reference.csv` ／ `normalize_package_product_names.py` ／ `validate_package_judgment.py` ／ `validate_package_judgment_v2.py` ／ `validation_pkg_chart.py` ／ `validation_pkg_chart_v4.py` ／ `validation_pkg_chart_v5.py` ／ `validation_tetris_pkg_chart.py` ／ `audit_package_capacity.py` ／ `audit_report.txt` ／ `sync_package_judgment_to_excel.py` ／ `package_judgment_validation_report.csv` ／ `package_judgment_validation_report_v2.csv` ／ `otc_master_updates_abuse_prevention*.csv/.xlsx` ／ `merge_url.py` ／ `clean_data.py` ／ `convert.py` ／ `pkg_chart.py` ／ `fetch_halflife.py` ／ `fetch_kegg_links.py` ／ `list_files.py` ／ `data.csv` ／ `Dify連携.csv` ／ `0724_14 - URL付きﾘｽﾄ.csv` ／ `grouped_package_chart_filtered.png`
@@ -57,17 +59,16 @@ index.htmlから`pharma_dictionary_compiled.html`へのリンクが1本あるだ
 
 - ✅ **カプセル7（過去バージョンv4〜v12）→ `legacy/`**：実施済み（2026-12-08）。移動前に全ファイルを`grep`し、お互い以外から参照されていないことを確認。
 - ✅ **カプセル8（個人メモ）→ `memos/`**：実施済み（2026-12-08）。テキストファイルでコードから参照されないため無リスク。
-- ⏸ **カプセル1・2・4・5・6（残り）**：まだ未実施。理由は以下。
+- ✅ **カプセル5（辞書サブシステム）→ `dictionary/`**：実施済み（2026-12-08）。`index.html`・`template.html`のリンク先と、`ai_content_router.py`・`dictionary_builder_v2.py`が参照する`memos/`配下へのパスを修正。`test_2.html`・`test_7.html`は無関係の単独試作版と判明したため`legacy/`へ。
+- ⏸ **カプセル1・2・4・6（残り）**：まだ未実施。理由は以下。
 
 ```
 pages/        … カプセル1（vpc_v13_page*.py等）：package_verification.csv等への
                 bare相対パス参照が多数あり、移動には各スクリプトの書き換えが必要
 web/          … カプセル2・4（downloads.html, overview.html, index.html等）：
                 GitHub Pagesの公開URL（.../downloads.html等）が変わってしまう
-web/archive/  … カプセル5（辞書サブシステム）：index.htmlからの1リンクを書き換えれば
-                移動自体は比較的安全。次にやるなら最有力候補
 data/         … カプセル6（CSV生成・検証スクリプト群）：package_verification.csvを
                 bareパスで読み書きしており、移動には書き換えが必要
 ```
 
-カプセル1・2・4・6は実行すると、GitHub Pagesの公開URLが変わる・各スクリプトの相対パス参照が壊れる、という実害があるため、スクリプト側の書き換え＋動作確認とセットでない限り見送る。カプセル5（辞書サブシステム）は影響範囲が小さく、次の一手として現実的。
+カプセル1・2・4・6は実行すると、GitHub Pagesの公開URLが変わる・各スクリプトの相対パス参照が壊れる、という実害があるため、スクリプト側の書き換え＋動作確認とセットでない限り見送る。

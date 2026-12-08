@@ -262,4 +262,4 @@ def convert_txt_to_dictionary(input_path, output_path):
     print(f"★ コンパイル成功: Markdown ({output_path}) および HTML ({html_output_path}) が正常に生成されました！")
 
 if __name__ == "__main__":
-    convert_txt_to_dictionary("濫用防止.txt", "pharma_dictionary_compiled.md")
+    convert_txt_to_dictionary("../memos/濫用防止.txt", "pharma_dictionary_compiled.md")

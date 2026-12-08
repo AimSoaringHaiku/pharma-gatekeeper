@@ -96,5 +96,5 @@ def route_and_compile_content(input_memo_path, output_md_path):
         print(f"❌ APIエラーが発生しました: {e}")
 
 if __name__ == "__main__":
-    # 実行前に、読み込ませたい雑多なテキストを 'raw_memo.txt' として同じフォルダに作成してください
-    route_and_compile_content("raw_memo.txt", "ai_routed_dictionary.md")
+    # 実行前に、読み込ませたい雑多なテキストを memos/raw_memo.txt として用意してください
+    route_and_compile_content("../memos/raw_memo.txt", "ai_routed_dictionary.md")

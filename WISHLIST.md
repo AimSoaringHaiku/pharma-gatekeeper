@@ -8,7 +8,8 @@
 - [対応済み(2026-12-08・a4)] 発見・是正: `node_modules/`（Playwright一式）が丸ごとgit管理下にあり、GitHub Pagesの`path: '.'`ワークフローで公開サイトとして配信されていた。`git rm --cached`で追跡解除し`.gitignore`に追加。合わせて`package.json`の`description`に残っていた「master_list.md」への古い言及（以前のWISHLIST項目「README.mdが古い」の実体はこちらだった）も修正。詳細は`REPO_LAYOUT_MAP.md`参照。
 - [検討中] 2026-12-08 a4スレッド（ユーザー発案：配置のカプセル化）: リポジトリ直下に雑多に並ぶ成果物を10個のカプセル（現行本体／配布ページ／運用ドキュメント／Web参考DB／辞書サブシステム／検証スクリプト群／過去バージョン／メモ／補助ツール／環境ファイル）に棚卸しし、`REPO_LAYOUT_MAP.md`にまとめた。他から参照されていないことを`grep`で確認できたカプセルから順に移動する方針。
   - [対応済み(2026-12-08・a4)] 過去バージョン（v4〜v12・scratch・旧validation）を`legacy/`へ、個人メモを`memos/`へ移動（`git mv`で履歴保持、参照ゼロを確認済み）。
-  - [未着手] 残り（1枚目〜5枚目の生成パイプライン、配布ページ、辞書サブシステム、CSV検証スクリプト群）は、GitHub Pages公開URLや相対パス参照の書き換えが必要なため未実施。次点候補は辞書サブシステム（index.htmlからの1リンクを直せば移動可能、影響範囲が小さい）。
+  - [対応済み(2026-12-08・a4)] 辞書サブシステム（index.html内の成分・製品DBとは別系統）を`dictionary/`へ移動。`index.html`・`template.html`のリンク、`ai_content_router.py`/`dictionary_builder_v2.py`の`memos/`参照パスを修正。無関係だった`test_2.html`・`test_7.html`（単独試作版）は`legacy/`へ。
+  - [未着手] 残り（1枚目〜5枚目の生成パイプライン、配布ページ、CSV検証スクリプト群）は、GitHub Pages公開URLや相対パス参照の書き換えが必要なため未実施。
 
 ## 未着手・検討中
 
