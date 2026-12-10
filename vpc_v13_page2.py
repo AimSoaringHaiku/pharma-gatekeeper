@@ -290,6 +290,9 @@ def draw_driving_table(x, y, w, rows, fs_tag, fs_tbl, line_h):
     ax.text(x + tag_w / 2, y, tag, fontsize=fs_tag, fontweight="bold", ha="center", va="center", color="white", zorder=3)
     ax.text(x + tag_w + 1.0, y, "運転前後の服用を心配されたら(半減期の長い成分ほど翌日に持ち越しやすい)",
             fontsize=fs_tag - 0.3, fontweight="bold", ha="left", va="center", color="#222222")
+    y -= line_h * 0.85
+    ax.text(x, y, "※半減期は添付文書・医療用IF等に明記のないものを含む実務上の目安です（個人差があります）。",
+            fontsize=fs_tag - 0.5, fontstyle="italic", ha="left", va="center", color=GRAY)
     y -= line_h
     tbl_lh = line_h * 0.85
     col1_x, col2_x, col3_x, col4_x = x + 0.4, x + w * 0.22, x + w * 0.34, x + w * 0.55
