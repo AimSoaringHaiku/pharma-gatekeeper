@@ -1,6 +1,7 @@
 import matplotlib.pyplot as plt
 import matplotlib.patches as patches
 import japanize_matplotlib
+from print_style import check_min_font
 
 # 5枚目：新商品 判定ワークシート（穴埋め式・印刷して手書きで使う）
 # 1〜4枚目と同じ判定ロジック（区分 → 指定8成分 → 基準日数 → 1日量 → 消費日数）を、上から埋めれば結論が出る形にしたもの。
@@ -226,8 +227,13 @@ text(LEFT, top - 5.0, "→ ⑤ 26包 ÷ 3包 ＝ 8.7日 ＞ 7日 → 大容量�
 text(LEFT, top - 7.2, "判定後は package_verification.csv に1包装＝1行で追記（product／kubun=〇／package／days／judgment／limit／ingredients／daily_dose）。",
      fs=FS_NOTE, color=NOTE)
 
+text(LEFT, top - 9.2, "※新発売品・成分変更・終売の有無は、このワークシートを使う前にPMDA医薬品情報検索（添付文書等）で製品名を検索して確認する。",
+     fs=FS_NOTE, color=NOTE)
+
 text(LOGICAL_W / 2, 1.6, "準拠：厚生労働省 局長通知「指定濫用防止医薬品の指定について」／JSMI「指定濫用防止医薬品の販売制度について」",
      fs=7.5, color="#999999", ha="center")
+
+check_min_font(fig, "5枚目")
 
 fig.savefig(OUTPUT_PNG, dpi=300)
 fig.savefig(OUTPUT_PDF)
