@@ -1,5 +1,6 @@
 # 印刷用HTML（A4・全5枚をHTML化する試作）
 
+- **配布物はCodespacesで出したPDF。このHTML/PDFは確認用。**
 - 現在は **5枚目のみ**。1〜4枚目は従来どおり `vpc_v13_page*.py`（matplotlib）。
 - 出力先 `print_html/out/` は `.gitignore` 済み。Pagesは `main` のリポジトリ全体を公開するため、**コミットしたファイルはすべて公開される**。HTML/PDFをコミットしない運用で「Pagesに出ない」を担保している（ここにあるのは生成ソースのみ）。
 
