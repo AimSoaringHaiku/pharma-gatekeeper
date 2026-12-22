@@ -39,3 +39,6 @@ gemini_research_result.md
 gemini_research_meta.json
 gemini_research_result_*.md
 gemini_research_meta_*.json
+
+# 印刷用HTML/PDF（GitHub Pagesに出さない）
+print_html/out/
