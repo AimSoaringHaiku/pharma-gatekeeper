@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 import matplotlib.patches as patches
 import matplotlib.image as mpimg
 import japanize_matplotlib
-from print_style import MIN_FS, check_min_font
+from print_style import MIN_FS, check_min_font, wrap_fill
 
 PACKAGE_CSV = "package_verification.csv"
 OUTPUT_PNG = "atomic_card_table_v13_page1.png"
@@ -118,7 +118,7 @@ if "ingredients" not in df.columns:
 else:
     df["ingredients"] = df["ingredients"].fillna("").astype(str).str.strip()
 
-for _c in ("display_name", "ingredients_display"):
+for _c in ("display_name", "ingredients_display", "note_print"):
     df[_c] = df[_c].fillna("").astype(str).str.strip() if _c in df.columns else ""
 
 judgment_df = df[df["kubun"].isin(["〇", "＊〇"])].copy().dropna(subset=["days", "limit"])
@@ -190,16 +190,6 @@ mart = mart.sort_values("sort_key").drop(columns=["sort_key"]).reset_index(drop=
 
 reference_df = df[df["kubun"].isin(["＊〇", "＊対象外", "△"])].copy()
 reference_rows = []
-CUSTOM_NOTES = {
-    "アレグラFX": "対比: FX(通常版)は対象外/プレミアムのみ血管収縮剤(プソイドエフェドリン)追加で該当。",
-    "コリホグス": "中枢抑制作用による呼吸抑制リスク。アルコール・ベンゾ系併用/ODに要注意。",
-    "トラベルミンR": "対比: R・ジュニア・ファミリー・「1」は対象外/無印(大人用)のみジフェンヒドラミン含有で該当。",
-    "ナロン錠": "ナロン系（確認済）: 該当＝ナロン錠(無印)・ナロン顆粒・ナロンエースT／対象外＝ナロンm・エースプレミアム。",
-    "新コンタック鼻炎Z": "対比: 鼻炎Zのみ対象外(唯一制限成分なし)/600プラス・かぜ総合等は該当。※セチリジンは妊婦禁忌。",
-    "新ルルAゴールドDXα": "対比: 同じ「ルル」でも、ルルのど飴(医薬部外品)は対象外。メディカルドロップ(医薬品)は成分で該当。",
-    "葛根湯エキス錠S「コタロー」": "対比: 葛根湯・小青竜湯等の漢方製剤は対象外(マオウは化学成分外で規制対象外)。",
-    "パイロンPL錠(無印)": "対比: PL錠・PL錠Pro・PL顆粒・PL顆粒Proは対象外/PL錠ゴールド・溶かしてのむかぜ薬は該当。",
-}
 for product, group in reference_df.groupby("product", sort=True):
     kubuns = [str(x).strip() for x in group["kubun"] if str(x).strip()]
     kubun_val = kubuns[0] if kubuns else ""
@@ -209,8 +199,9 @@ for product, group in reference_df.groupby("product", sort=True):
         status_text, status_color = "【対象外】", "#444444"
     else:
         continue
-    if product in CUSTOM_NOTES:
-        final_note = CUSTOM_NOTES[product]
+    _np = next((str(x).strip() for x in group["note_print"] if str(x).strip()), "")
+    if _np:
+        final_note = _np  # 印刷用の注記（CSVの note_print 列）。CSVの note は印刷しない参考
     else:
         notes = [str(x).strip() for x in group["note"] if str(x).strip() and str(x).strip() != "nan"]
         final_note = shorten_note(" / ".join(list(dict.fromkeys(notes))))
@@ -482,7 +473,7 @@ ax.hlines(current_y, 0, LOGICAL_W, linewidth=1.6)
 current_y -= 1.6
 
 main_rows = len(mart)
-row_height = 1.95
+row_height = 1.85
 ROW_H_TWO_LINES = 2.45  # 成分名が2行になる行だけ少し高くする
 INGR_X_GAP = 0.7
 
@@ -649,15 +640,20 @@ if ref_rows > 0:
     ax.hlines(current_y, 0, LOGICAL_W, colors="#cccccc", linewidth=0.8)
     current_y -= 2.0
 
-    ref_row_h = 2.65
+    REF_ROW_H_DETAIL, REF_ROW_H_PLAIN = 2.65, 2.1  # 成分詳細の2行目がない行は低くする
     for j, (_, row) in enumerate(reference.iterrows()):
+        ref_row_h = REF_ROW_H_DETAIL if row["ingr_detail"] else REF_ROW_H_PLAIN
         if j % 2 == 0:
             ax.add_patch(patches.Rectangle((0, current_y - 1.55), LOGICAL_W, ref_row_h, facecolor="#fafafa", edgecolor="none"))
         ax.text(COL_NAME_X, current_y, row["product"], fontsize=8.42, fontweight="bold", ha="left", va="center")
         ax.text(28.0, current_y, row["status_text"], fontsize=8.42, fontweight="bold", ha="center", va="center", color=row["status_color"])
         is_taichi = row["note"].startswith("対比")
-        ax.text(41.0, current_y, row["note"], fontsize=7.34, fontweight="bold" if is_taichi else "normal",
-                ha="left", va="center", color=INK if is_taichi else GRAY)
+        _nw = "bold" if is_taichi else "normal"
+        _lines = wrap_fill(row["note"], 7.34, LOGICAL_W - 41.0 - 1.0, lambda t, f: text_width(t, f, _nw))
+        for _k, _ln in enumerate(_lines):  # 欄の右端を超える注記は折り返す（最大2行を想定）
+            _dy = 0 if len(_lines) == 1 else 0.7 - 1.1 * _k
+            ax.text(41.0, current_y + _dy, _ln, fontsize=7.34, fontweight=_nw,
+                    ha="left", va="center", color=INK if is_taichi else GRAY)
         if row["ingr_detail"]:
             # 成分詳細は商品名・判定の下の行に全幅で書く（同じ高さに他の文字がないため省略せずに載せられる）
             ax.text(COL_NAME_X, current_y - 1.25, row["ingr_detail"], fontsize=MIN_FS, ha="left", va="center", color="#777777")

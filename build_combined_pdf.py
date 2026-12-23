@@ -15,6 +15,14 @@ _sha = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=Tr
 _dirty = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"], capture_output=True, text=True).stdout.strip()
 OUTPUT_PDF = f"atomic_card_table_v13_全5枚_{_sha}{'-dirty' if _dirty else ''}.pdf"
 
+# 薬剤師の確認前（review_status=確認待ち）の行が残っている間は、配布用PDFを作らない
+import csv, sys
+with open("package_verification.csv", encoding="utf-8-sig", newline="") as _f:
+    _pending = [r["product"] for r in csv.DictReader(_f) if r.get("review_status", "").strip() == "確認待ち"]
+if _pending:
+    sys.exit("配布用PDFの生成を中止: review_status=確認待ち の行が残っています → " + "、".join(dict.fromkeys(_pending))
+             + "\n（薬剤師の確認後、package_verification.csv の review_status を「確認済み」にして再実行）")
+
 writer = PdfWriter()
 for path in PAGE_PDFS:
     writer.append(path)
