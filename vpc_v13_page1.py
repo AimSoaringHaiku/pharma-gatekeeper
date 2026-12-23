@@ -118,6 +118,9 @@ if "ingredients" not in df.columns:
 else:
     df["ingredients"] = df["ingredients"].fillna("").astype(str).str.strip()
 
+for _c in ("display_name", "ingredients_display"):
+    df[_c] = df[_c].fillna("").astype(str).str.strip() if _c in df.columns else ""
+
 judgment_df = df[df["kubun"].isin(["〇", "＊〇"])].copy().dropna(subset=["days", "limit"])
 processed = []
 for product, group in judgment_df.groupby("product"):
@@ -141,6 +144,7 @@ for product, group in judgment_df.groupby("product"):
         "product": product, "daily": daily_str, "limit": limit, "boundary": boundary_str,
         "small": " ".join(small) if small else "-", "large": " ".join(large) if large else "-",
         "ingredients": str(r.get("ingredients", "")), "is_caplet": product in CAPLET_PRODUCTS,
+        "display_name": next((x for x in group["display_name"] if x), product),
     })
 mart = pd.DataFrame(processed)
 
@@ -151,11 +155,6 @@ GROUP_ORDER_OVERRIDE = {
     "ベンザブロックIP": ("ベンザブロックIP", 0),
     "ベンザブロックIP錠": ("ベンザブロックIP", 1),
     "ベンザブロックIPプレミアム": ("ベンザブロックIP", 2),
-}
-
-# 表示名だけを差し替える（CAPLET_PRODUCTS等のキーはCSV上の商品名のまま保つ）
-DISPLAY_NAME_OVERRIDE = {
-    "ベンザブロックIPプレミアム": "ベンザブロックIPプレミアム(2025年廃版)",
 }
 
 
@@ -179,27 +178,18 @@ def merge_products(mart_df, names, new_name):
         "product": new_name, "daily": rows.iloc[0]["daily"], "limit": rows.iloc[0]["limit"],
         "boundary": rows.iloc[0]["boundary"], "small": merge_field("small"), "large": merge_field("large"),
         "ingredients": rows.iloc[0]["ingredients"], "is_caplet": rows.iloc[0]["is_caplet"],
+        "display_name": rows.iloc[0]["display_name"],
     }
     mart_df = mart_df[~mart_df["product"].isin(names)]
     return pd.concat([mart_df, pd.DataFrame([merged])], ignore_index=True)
 
 
 mart = merge_products(mart, ["レスタミンコーワ糖衣錠", "レスタミンUコーワ錠"], "レスタミンコーワ糖衣錠/Uコーワ錠")
-mart.loc[mart["product"] == "レスタミンコーワ糖衣錠/Uコーワ錠", "ingredients"] = "ジフェンヒドラミン(Uはビタミン等配合)"
 mart["sort_key"] = mart["product"].map(lambda p: GROUP_ORDER_OVERRIDE.get(p, (p, 0)))
 mart = mart.sort_values("sort_key").drop(columns=["sort_key"]).reset_index(drop=True)
 
 reference_df = df[df["kubun"].isin(["＊〇", "＊対象外", "△"])].copy()
 reference_rows = []
-INGREDIENT_DETAILS = {
-    "アレグラFX": "(2錠中)フェキソフェナジン120mg",
-    "コリホグス": "(2錠中)クロルゾキサゾン300mg/エテンザミド300mg/カフェイン水和物50mg",
-    "トラベルミンR": "(1錠中)ジフェニドール16.6mg/スコポラミン0.16mg/無水カフェイン30mg/ピリドキシン5mg",
-    "ナロン錠": "(2錠中)アセトアミノフェン265mg/エテンザミド300mg/ブロモバレリル尿素200mg/無水カフェイン50mg",
-    "新コンタック鼻炎Z": "(1錠中)セチリジン10mg",
-    "新ルルAゴールドDXα": "(9錠中)クレマスチン/ベラドンナ総アルカロイド/ブロムヘキシン/トラネキサム酸/アセトアミノフェン/dl-メチルエフェドリン/デキストロメトルファン/無水カフェイン",
-    "葛根湯エキス錠S「コタロー」": "(12錠中)葛根湯エキス2.2g(カッコン/マオウ/タイソウ/ケイヒ/シャクヤク/カンゾウ/ショウキョウ)",
-}
 CUSTOM_NOTES = {
     "アレグラFX": "対比: FX(通常版)は対象外/プレミアムのみ血管収縮剤(プソイドエフェドリン)追加で該当。",
     "コリホグス": "中枢抑制作用による呼吸抑制リスク。アルコール・ベンゾ系併用/ODに要注意。",
@@ -226,7 +216,7 @@ for product, group in reference_df.groupby("product", sort=True):
         final_note = shorten_note(" / ".join(list(dict.fromkeys(notes))))
     reference_rows.append({"product": product, "status_text": status_text,
                             "status_color": status_color, "note": final_note,
-                            "ingr_detail": INGREDIENT_DETAILS.get(product, "")})
+                            "ingr_detail": next((x for x in group["ingredients_display"] if x), "")})
 reference = pd.DataFrame(reference_rows)
 if not reference.empty:
     reference = reference.sort_values("product").reset_index(drop=True)
@@ -585,11 +575,17 @@ for i, row in mart.iterrows():
     if i % 2 == 0:
         ax.add_patch(patches.Rectangle((0, current_y - rh / 2), LOGICAL_W, rh, facecolor="#f5f5f5", edgecolor="none", zorder=0))
 
-    display_name = DISPLAY_NAME_OVERRIDE.get(row["product"], row["product"])
+    display_name = row["display_name"]
     name_len = len(display_name)
     name_fontsize = 9.6 if name_len <= 8 else (8.7 if name_len <= 12 else (7.8 if name_len <= 18 else MIN_FS))
     name_text = display_name + ("※" if row["is_caplet"] else "")
-    ax.text(COL_NAME_X, current_y, name_text, fontsize=name_fontsize, fontweight="bold", ha="left", va="center")
+    if text_width(name_text, name_fontsize, "bold") > COL_INGR_X - COL_NAME_X - 0.8 and "(" in name_text:
+        # 欄に収まらない表示名は、最初の「(」で2行に分ける（括弧書きを下段に）
+        _i = name_text.index("(")
+        ax.text(COL_NAME_X, current_y + 0.62, name_text[:_i], fontsize=name_fontsize, fontweight="bold", ha="left", va="center")
+        ax.text(COL_NAME_X, current_y - 0.62, name_text[_i:], fontsize=MIN_FS, fontweight="bold", ha="left", va="center")
+    else:
+        ax.text(COL_NAME_X, current_y, name_text, fontsize=name_fontsize, fontweight="bold", ha="left", va="center")
 
     if row["ingr_lines"]:
         draw_cell(COL_INGR_X, current_y, row["ingr_lines"], "left", fontsize=MIN_FS, color="#555555")

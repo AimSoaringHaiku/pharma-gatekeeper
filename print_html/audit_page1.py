@@ -14,22 +14,22 @@ out = []
 def add(kind, who, detail): out.append((kind, who, detail))
 
 # A. .pyの商品名がCSVに存在するか／区分
-for name in sorted(consts["CAPLET_PRODUCTS"]):
+for name in sorted(consts.get("CAPLET_PRODUCTS", set())):
     if name not in prods: add("A:名前不一致", f"CAPLET_PRODUCTS:{name}", "CSVに同名の商品なし")
 for key in ["GROUP_ORDER_OVERRIDE", "DISPLAY_NAME_OVERRIDE", "INGREDIENT_DETAILS", "CUSTOM_NOTES"]:
-    for name in consts[key]:
+    for name in consts.get(key, {}):
         if name not in prods: add("A:名前不一致", f"{key}:{name}", "CSVに同名の商品なし")
 # B. 参考欄の区分（＊〇/＊対象外/△以外は表示されない）
-for name in list(consts["INGREDIENT_DETAILS"]) + list(consts["CUSTOM_NOTES"]):
+for name in list(consts.get("INGREDIENT_DETAILS", {})) + list(consts.get("CUSTOM_NOTES", {})):
     k = sorted(set(df[df["product"] == name]["kubun"]))
     if name in prods and not set(k) & {"＊〇", "＊対象外", "△"}:
         add("B:区分", name, f"参考欄用の固定文があるがCSVのkubun={k}（参考欄に出ない）")
 # C. CUSTOM_NOTES / INGREDIENT_DETAILS とCSVの note・ingredients の食い違い
-for name, txt in consts["CUSTOM_NOTES"].items():
+for name, txt in consts.get("CUSTOM_NOTES", {}).items():
     notes = [str(x) for x in df[df["product"] == name]["note"].dropna() if str(x).strip() not in ("", "-")]
     if notes and all(n.strip() != txt.strip() for n in notes):
         add("C:注記", name, f"py固定文とCSV noteが別内容｜py:{txt[:40]}…｜csv:{notes[0][:40]}…")
-for name, txt in consts["INGREDIENT_DETAILS"].items():
+for name, txt in consts.get("INGREDIENT_DETAILS", {}).items():
     ing = [str(x) for x in df[df["product"] == name]["ingredients"].dropna() if str(x).strip() not in ("", "-")]
     if ing: add("C:成分", name, f"CSV ingredients={ing[0][:40]} ／ py成分詳細={txt[:40]}")
 # D. レスタミンの上書き

@@ -1,3 +1,4 @@
+import subprocess
 from pypdf import PdfWriter
 
 # 全5枚を1つのPDFにまとめる。各pageスクリプトの実行後にこれを実行すると、
@@ -9,7 +10,10 @@ PAGE_PDFS = [
     "atomic_card_table_v13_page4.pdf",
     "atomic_card_table_v13_page5.pdf",
 ]
-OUTPUT_PDF = "atomic_card_table_v13_全5枚.pdf"
+# 配布用PDFは、どのコミットから作ったか分かるようファイル名にコミット番号を入れる（未コミットの変更があれば -dirty）
+_sha = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip() or "nogit"
+_dirty = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"], capture_output=True, text=True).stdout.strip()
+OUTPUT_PDF = f"atomic_card_table_v13_全5枚_{_sha}{'-dirty' if _dirty else ''}.pdf"
 
 writer = PdfWriter()
 for path in PAGE_PDFS:
