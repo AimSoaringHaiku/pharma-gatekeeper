@@ -42,3 +42,6 @@ gemini_research_meta_*.json
 
 # 印刷用HTML/PDF（GitHub Pagesに出さない）
 print_html/out/
+
+# 確認用（透かし入り）PDF。配布・コミットしない
+*_確認用_*.pdf
